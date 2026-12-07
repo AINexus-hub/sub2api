@@ -1,0 +1,38 @@
+services:
+  dashboard:
+    image: node:24-alpine
+    command: ["node", "/app/server.mjs"]
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${DASHBOARD_HOST_PORT:-8788}:8788"
+    environment:
+      DASHBOARD_HOST: 0.0.0.0
+      DASHBOARD_PORT: "8788"
+      DASHBOARD_ACCESS: "${DASHBOARD_ACCESS:-admin}"
+      SUB2API_PUBLIC_ORIGIN: "${SUB2API_PUBLIC_ORIGIN:?set the public Sub2API origin}"
+      SUB2API_INTERNAL_ORIGIN: "${SUB2API_INTERNAL_ORIGIN:-}"
+      ZAYU_API_KEY_FILE: /run/zayu/api-key
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+        read_only: true
+      - type: bind
+        source: "/etc/claude-pool-dashboard/secrets/${DASHBOARD_KEY_GROUP:-default}"
+        target: /run/zayu
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"
